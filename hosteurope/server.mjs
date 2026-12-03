@@ -3,6 +3,8 @@ import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
 import {render} from './content.mjs';
 import {validate} from './validation.mjs';
+import {operations} from './operations.mjs';
+import {WorkflowError} from './workflow.mjs';
 const required=['SITE_ORIGIN','DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','RATE_LIMIT_SECRET','PRIVACY_CONTACT','OPERATOR_NAME','OPERATOR_ADDRESS'];
 for(const k of required)if(!process.env[k])throw Error('Missing configuration: '+k);
 if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must contain at least 32 characters');
@@ -11,9 +13,15 @@ if(!origin.startsWith('https://'))throw Error('HTTPS required');
 const pool=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,connectionLimit:4,charset:'utf8mb4'});
 const operator={name:process.env.OPERATOR_NAME,address:process.env.OPERATOR_ADDRESS,contact:process.env.PRIVACY_CONTACT};
 function send(res,status,body,type='text/html; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
+async function readBody(req){
+ if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))throw new WorkflowError('Forbidden request');
+ let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000)throw new WorkflowError('Request too large');}
+ return new URLSearchParams(body);
+}
 const server=http.createServer(async(req,res)=>{
  try{
  const u=new URL(req.url,origin),lang=u.pathname==='/de'?'de':'en';
+ if(await operations(req,res,u,pool,origin,send,readBody))return;
  if(req.method==='GET'&&u.pathname==='/health'){await pool.query('SELECT 1');return send(res,200,'ok','text/plain');}
  if(req.method==='GET'&&['/','/de'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',operator));
  if(req.method!=='POST'||u.pathname!=='/enquiry')return send(res,404,'Not found','text/plain');
