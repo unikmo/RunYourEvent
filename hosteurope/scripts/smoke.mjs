@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const base=new URL(process.env.SITE_ORIGIN);
+assert.equal(base.protocol,'https:');
+assert.ok(base.hostname.startsWith('staging.'),'Refusing non-staging target');
+const request=(path,options={})=>fetch(new URL(path,base),{redirect:'manual',signal:AbortSignal.timeout(15000),...options});
+for(const [path,needle] of [['/','Your team'],['/de','Dein Team'],['/health','ok']]){
+ const r=await request(path);assert.equal(r.status,200);assert.ok((await r.text()).includes(needle));console.log('PASS '+path);
+}
+assert.equal((await request('/admin')).status,401);
+assert.equal((await request('/admin/delivery')).status,401);
+assert.equal((await request('/admin/certificate?id=bad')).status,401);
+assert.equal((await request('/enquiry',{method:'POST',headers:{origin:'https://invalid.example','content-type':'application/x-www-form-urlencoded'},body:'kind=corporate'})).status,403);
+assert.equal((await request('/enquiry',{method:'POST',headers:{origin:base.origin,'content-type':'application/x-www-form-urlencoded'},body:'kind=invalid'})).status,400);
+assert.equal((await request('/enquiry',{method:'POST',headers:{origin:base.origin,'content-type':'application/x-www-form-urlencoded'},body:'x'.repeat(17000)})).status,413);
+console.log('PASS anonymous admin denial and invalid enquiry rejection');

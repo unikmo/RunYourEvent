@@ -1,0 +1,15 @@
+# WP-06 — staging deployment and acceptance
+Status: scripts prepared; not deployed. Zero additional expenditure authorized.
+## Local execution agent / existing HostEurope SSH connection
+Use existing credentials and the already validated HRdelta reverse-proxy approach. Do not copy credentials into Git or chat. Do not modify HRdelta, other sites, live DNS, existing cron jobs or legacy data. Use a dedicated private directory and staging subdomain; verify that this is covered by the existing package.
+1. Check Node >=20, MariaDB, flock, npm, available memory and disk. Confirm existing process ports; 3101 is a proposed port only. Stop if resources insufficient. No upgrade.
+2. Clone or fetch branch strategy/corporate-first-2026-12; deploy hosteurope/ into a separate private application directory. Keep .env outside the public document root with mode 600. Use actual operator details and cryptographically random independent secrets.
+3. Create a disposable staging database (name containing staging) and application user through existing cPanel. Apply schema.sql, schema-wp04.sql and schema-wp05.sql in order using the setup account. Restrict application grants to SELECT, INSERT, UPDATE. Do not run these against a legacy database.
+4. Install dependencies, create and review lockfile, check audit findings. Run bash scripts/preflight.sh. Run ALLOW_SYNTHETIC_TEST=yes node --env-file=.env scripts/integration.mjs on disposable test DB only. Inspect results, then discard disposable data with explicit operator confirmation; use clean staging DB for further tests.
+5. Start via bash scripts/watchdog.sh in private directory. Use existing cron scheduler with absolute paths and verified Node path. Example once per minute: * * * * * NODE_BIN=/absolute/path/to/node /bin/bash /absolute/private/app/scripts/watchdog.sh >> /absolute/private/app/.runtime/app.log 2>&1 . Prepare private .runtime directory first; implement log rotation. Never add duplicate cron jobs. Verify loopback listener and memory consumption. Do not run as root.
+6. Establish TLS staging proxy using the existing working method. Restrict admin paths by IP/VPN, preserve Authorization header, limit request rates and suppress invitation query logging. If necessary restrict all staging access to testers; smoke checks expect app-level 401 for unauthorized admin. No public launch.
+7. Run node --env-file=.env scripts/smoke.mjs from an allowed test network. Verify valid form submission and database row separately. Test process kill/restart, backup/restore, mobile layout and operator authentication. Report evidence (commit, URL, test results, memory, process and backup status); never include secrets.
+## Rollback
+Remove only the newly added staging cron entry, stop only its verified process and remove only the staging proxy mapping. Retain private database backup. Do not touch production DNS or other apps. No automatic deletion or cutover.
+## Remaining gates
+SMTP notifications, operator authentication hardening, legal/privacy review, full accounting outside app, corrections/cancellations and legacy reconciliation are outstanding. No production acceptance merely because staging starts.
