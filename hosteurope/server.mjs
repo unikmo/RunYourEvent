@@ -5,8 +5,9 @@ import {render} from './content.mjs';
 import {validate} from './validation.mjs';
 import {operations} from './operations.mjs';
 import {WorkflowError} from './workflow.mjs';
-const required=['SITE_ORIGIN','DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','RATE_LIMIT_SECRET','PRIVACY_CONTACT','OPERATOR_NAME','OPERATOR_ADDRESS'];
+const required=['SITE_ORIGIN','DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','RATE_LIMIT_SECRET','OPERATOR_SECRET','PRIVACY_CONTACT','OPERATOR_NAME','OPERATOR_ADDRESS'];
 for(const k of required)if(!process.env[k])throw Error('Missing configuration: '+k);
+if(process.env.OPERATOR_SECRET.length<32)throw Error('OPERATOR_SECRET must contain at least 32 characters');
 if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must contain at least 32 characters');
 const origin=new URL(process.env.SITE_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw Error('HTTPS required');
@@ -36,7 +37,7 @@ const server=http.createServer(async(req,res)=>{
  await pool.execute('INSERT INTO rate_limits (bucket,window_start,hits) VALUES (?,?,1) ON DUPLICATE KEY UPDATE hits=IF(window_start=VALUES(window_start),hits+1,1),window_start=VALUES(window_start)',[bucket,now]);
  const [rows]=await pool.execute('SELECT hits FROM rate_limits WHERE bucket=?',[bucket]);if(rows[0].hits>max)return send(res,429,render(l,d.kind,'error',operator));
  }
- await pool.execute('INSERT INTO enquiries (id,kind,language,organization,contact_name,email,region,team_size,details) VALUES (?,?,?,?,?,?,?,?,?)',[randomUUID(),d.kind,d.language,d.organization,d.contact_name,d.email,d.region,d.team_size,d.details]);
+ const c=await pool.getConnection(),enquiryId=randomUUID();try{await c.beginTransaction();await c.execute('INSERT INTO enquiries (id,kind,language,organization,contact_name,email,region,team_size,details) VALUES (?,?,?,?,?,?,?,?,?)',[enquiryId,d.kind,d.language,d.organization,d.contact_name,d.email,d.region,d.team_size,d.details]);await c.execute('INSERT INTO notification_queue(id,enquiry_id) VALUES (?,?)',[randomUUID(),enquiryId]);await c.commit();}catch(err){await c.rollback();throw err;}finally{c.release();}
  res.writeHead(303,{'Location':(l==='de'?'/de':'/')+'?received=1#enquiry','Cache-Control':'no-store'});res.end();
  }catch(err){console.error('Request failed:',err.code||err.name);if(!res.headersSent)send(res,503,'Service temporarily unavailable','text/plain');else res.end();}
 });

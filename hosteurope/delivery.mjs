@@ -19,7 +19,7 @@ export async function deliveryAction(pool,p){
  need(booking.state==='confirmed'&&Number(booking.date_reached)===1,'Attendance requires an active booking on or after project date');
  const part=id(p,'participant_id'),minutes=parseMinutes(String(p.get('minutes')||'')),ref=str(p,'club_ref',250);
  const r=await row(c,"SELECT id FROM participants WHERE id=? AND booking_id=? AND state='accepted' FOR UPDATE",[part,b]);need(r,'Accepted participant required');
- await c.execute('INSERT INTO attendance(participant_id,minutes,club_verification_ref) VALUES (?,?,?) ON DUPLICATE KEY UPDATE minutes=VALUES(minutes),club_verification_ref=VALUES(club_verification_ref),verified_at=CURRENT_TIMESTAMP',[part,minutes,ref]);await audit(c,a,part);
+ await c.execute('INSERT INTO attendance(participant_id,minutes,club_verification_ref) VALUES (?,?,?)',[part,minutes,ref]);await audit(c,a,part);
  }else if(a==='finalize'){
  need(booking.state==='confirmed'&&Number(booking.date_reached)===1,'Active booking on or after project date required');
  const totals=await row(c,"SELECT COUNT(p.id) AS accepted_count,COUNT(a.participant_id) AS recorded_count,COALESCE(SUM(a.minutes>0),0) AS participant_count,COALESCE(SUM(a.minutes),0) AS verified_minutes FROM participants p LEFT JOIN attendance a ON a.participant_id=p.id WHERE p.booking_id=? AND p.state='accepted'",[b]);
