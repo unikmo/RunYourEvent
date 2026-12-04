@@ -8,7 +8,7 @@ if(local&&(env.SMTP_HOST!=='localhost'||port!==25))throw Error('Local relay must
 if(!local&&(env.SMTP_HOST!=='mail.runyourevent.com'||![465,587].includes(port)||!env.SMTP_USER||!env.SMTP_PASSWORD||env.SMTP_FROM!==env.SMTP_USER))throw Error('Expected authenticated Host Europe SMTP');
 const smtp=nodemailer.createTransport({host:env.SMTP_HOST,port,secure:!local&&port===465,requireTLS:!local&&port===587,...(local?{ignoreTLS:true}:{auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},tls:{minVersion:'TLSv1.2',rejectUnauthorized:true}}),connectionTimeout:15000,greetingTimeout:15000,socketTimeout:30000});
 try{
- if(process.argv.includes('--verify')){await smtp.verify();console.log('SMTP TLS and authentication verified; no message sent');}
+ if(process.argv.includes('--verify')){await smtp.verify();console.log(local?'Local SMTP relay connection verified; no message sent':'SMTP TLS and authentication verified; no message sent');}
  else if(process.argv.includes('--test')){const r=await smtp.sendMail({from:env.SMTP_FROM,to:env.SMTP_TO,subject:'RunYourEvent SMTP verification',text:'Synthetic internal notification test. No customer data.'});if(!r.accepted.includes(env.SMTP_TO))throw Error('Recipient not accepted');console.log('Test accepted by SMTP server; check inbox for delivery');}
  else{
  if(env.MAIL_WORKER_ENABLED!=='yes')throw Error('Mail worker disabled');
