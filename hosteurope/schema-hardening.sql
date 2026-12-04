@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS operator_sessions (
  expires_at DATETIME NOT NULL,
  revoked_at DATETIME NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS change_records (
  id CHAR(36) PRIMARY KEY,
  booking_id CHAR(36) NOT NULL,
@@ -21,4 +21,4 @@ CREATE TABLE IF NOT EXISTS notification_queue (
  state ENUM('pending','sending','sent','review') NOT NULL DEFAULT 'pending',
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  FOREIGN KEY (enquiry_id) REFERENCES enquiries(id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
