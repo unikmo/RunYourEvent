@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($method === 'HEAD') $method = 'GET';
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 if (!in_array($method, ['GET', 'POST'], true) || !str_starts_with($uri, '/') || str_starts_with($uri, '//') || preg_match('/[\r\n]/', $uri)) {
     http_response_code(400);
