@@ -1,10 +1,12 @@
 import mysql from 'mysql2/promise';
 import nodemailer from 'nodemailer';
 const env=process.env;
-for(const k of ['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','SMTP_TO'])if(!env[k])throw Error('Missing '+k);
-if(env.SMTP_HOST!=='mail.runyourevent.com'||env.SMTP_TO!=='hello@runyourevent.com'||env.SMTP_FROM!==env.SMTP_USER)throw Error('Unexpected mail configuration');
-const port=Number(env.SMTP_PORT||465);if(![465,587].includes(port))throw Error('Use TLS SMTP port 465 or 587');
-const smtp=nodemailer.createTransport({host:env.SMTP_HOST,port,secure:port===465,requireTLS:port===587,auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},tls:{minVersion:'TLSv1.2',rejectUnauthorized:true},connectionTimeout:15000,greetingTimeout:15000,socketTimeout:30000});
+for(const k of ['SMTP_HOST','SMTP_FROM','SMTP_TO'])if(!env[k])throw Error('Missing '+k);
+if(env.SMTP_TO!=='hello@runyourevent.com'||env.SMTP_FROM!=='hello@runyourevent.com')throw Error('Unexpected mail configuration');
+const local=env.SMTP_MODE==='hosteurope-local',port=Number(env.SMTP_PORT||(local?25:465));
+if(local&&(env.SMTP_HOST!=='localhost'||port!==25))throw Error('Local relay must use localhost port 25');
+if(!local&&(env.SMTP_HOST!=='mail.runyourevent.com'||![465,587].includes(port)||!env.SMTP_USER||!env.SMTP_PASSWORD||env.SMTP_FROM!==env.SMTP_USER))throw Error('Expected authenticated Host Europe SMTP');
+const smtp=nodemailer.createTransport({host:env.SMTP_HOST,port,secure:!local&&port===465,requireTLS:!local&&port===587,...(local?{ignoreTLS:true}:{auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},tls:{minVersion:'TLSv1.2',rejectUnauthorized:true}}),connectionTimeout:15000,greetingTimeout:15000,socketTimeout:30000});
 try{
  if(process.argv.includes('--verify')){await smtp.verify();console.log('SMTP TLS and authentication verified; no message sent');}
  else if(process.argv.includes('--test')){const r=await smtp.sendMail({from:env.SMTP_FROM,to:env.SMTP_TO,subject:'RunYourEvent SMTP verification',text:'Synthetic internal notification test. No customer data.'});if(!r.accepted.includes(env.SMTP_TO))throw Error('Recipient not accepted');console.log('Test accepted by SMTP server; check inbox for delivery');}
