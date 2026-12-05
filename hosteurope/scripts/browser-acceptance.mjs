@@ -29,6 +29,8 @@ try{
   assert.ok(await page.locator('input[name=email]').evaluate(e=>e.type==='email'&&e.required));
   await page.locator('a[href="#services"]').last().click();assert.equal(new URL(page.url()).hash,'#services');
   assert.equal(errors.length,0,errors.join('\n'));
+  for(const selector of ['.button.secondary','.button.light']){const el=page.locator(selector).first();await el.hover();const colors=await el.evaluate(el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor]});const luminance=c=>{const a=c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4});return a[0]*.2126+a[1]*.7152+a[2]*.0722};const a=colors.map(luminance).sort((a,b)=>a-b);assert.ok((a[1]+.05)/(a[0]+.05)>=4.5,'hover contrast '+selector+' '+colors.join(' / '));}
+  await page.mouse.move(0,0);await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'browser-results/'+lang+'-'+width+'.png',fullPage:true});
   await page.goto(base+path+'?kind=club#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'club');
   await page.goto(base+path+'?kind=sponsor#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'sponsor');
