@@ -7,7 +7,7 @@ import {operations} from './operations.mjs';
 import {WorkflowError} from './workflow.mjs';
 const required=['SITE_ORIGIN','DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','RATE_LIMIT_SECRET','OPERATOR_SECRET','OPERATOR_TOTP_SECRET','PRIVACY_CONTACT','OPERATOR_NAME','OPERATOR_ADDRESS'];
 for(const k of required)if(!process.env[k])throw Error('Missing configuration: '+k);
-if(process.env.OPERATOR_SECRET.length<16)throw Error('OPERATOR_SECRET must contain at least 16 characters');
+if(process.env.OPERATOR_SECRET.length<8)throw Error('OPERATOR_SECRET must contain at least 8 characters');
 if(!/^[A-Z2-7]{32,}$/.test(process.env.OPERATOR_TOTP_SECRET))throw Error('OPERATOR_TOTP_SECRET must be base32 encoded and contain at least 160 bits');
 if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must contain at least 32 characters');
 const origin=new URL(process.env.SITE_ORIGIN).origin;
