@@ -1,3 +1,4 @@
+import {clubs} from './club-directory.mjs';
 export function validate(p){
  const value=k=>typeof p.get(k)==='string'?p.get(k).trim():'';
  if(value('website'))return null;
@@ -13,5 +14,12 @@ export function validate(p){
   const states=language==='de'?{yes:'Ja',pending:'Noch zu klären',no:'Nein'}:{yes:'Yes',pending:'To be confirmed',no:'No'};
   details+=(language==='de'?'\nAnliegen: ':'\nRequest: ')+labels[support]+(timing?(language==='de'?'\nZeitraum: ':'\nTimeframe: ')+timing:'')+(size?(language==='de'?'\nTeilnehmende: ':'\nParticipants: ')+size:'')+(duration?(language==='de'?'\nStunden pro Person: ':'\nHours per person: ')+duration:'')+(materials?(language==='de'?'\nMaterial und Kosten: ':'\nMaterials and costs: ')+materials:'')+(fee?(language==='de'?'\nGewünschter Preis: ':'\nPreferred event price: ')+fee:'')+(insurance?(language==='de'?'\nVersicherung: ':'\nInsurance: ')+states[insurance]:'');
  }
- return {kind,language,organization,contact_name,email,region,details,team_size:size?Number(size):null};
+ let profile_slug='',request_type='';
+ if(value('source')==='directory-request'){
+  profile_slug=value('profile_slug');request_type=value('request_type');
+  const club=clubs.find(c=>c.slug===profile_slug);
+  if(kind!=='club'||language!=='de'||!club||organization!==club.name||region!==club.city||!['claim','remove'].includes(request_type)||details.length>1500)return null;
+  details=`[PROFILE ${request_type.toUpperCase()} ${profile_slug}]\n`+details;
+ }
+ return {kind,language,organization,contact_name,email,region,details,team_size:size?Number(size):null,profile_slug,request_type};
 }
