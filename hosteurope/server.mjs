@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {readFile} from 'node:fs/promises';
 import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
 import {renderRedesign as render} from './redesigned.mjs';
@@ -22,6 +23,11 @@ async function readBody(req){
 const server=http.createServer(async(req,res)=>{
  try{
  const u=new URL(req.url,origin),lang=['/de','/de/'].includes(u.pathname)?'de':'en';
+ if(req.method==='GET' && u.pathname==='/favicon.svg'){const body=await readFile(new URL('./public/assets/favicon.svg',import.meta.url));res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});return res.end(body);}
+ if(req.method==='GET' && /^\/assets\/(makeover|grounds|matchday|skills)\.webp$/.test(u.pathname)){
+ const body=await readFile(new URL('./public'+u.pathname,import.meta.url));
+ res.writeHead(200,{'Content-Type':'image/webp','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(body);
+ }
  if(await operations(req,res,u,pool,origin,send,readBody))return;
  if(req.method==='GET'&&u.pathname==='/health'){await pool.query('SELECT 1');return send(res,200,'ok','text/plain');}
  if(req.method==='GET'&&['/','/de','/de/'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'),'text/html; charset=utf-8',process.env.STAGING!=='yes');
