@@ -32,7 +32,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(await operations(req,res,u,pool,origin,send,readBody))return;
  if(req.method==='GET'&&u.pathname==='/health'){await pool.query('SELECT 1');return send(res,200,'ok','text/plain');}
- if(req.method==='GET'&&u.pathname==='/vereinsprofile')return send(res,200,await directoryPage(process.env.STAGING==='yes'));
+ if(req.method==='GET'&&u.pathname==='/vereinsprofile')return send(res,200,await directoryPage(process.env.STAGING==='yes',u.searchParams));
  const match=u.pathname.match(/^\/vereinsprofile\/([a-z0-9-]+)(\/anfrage)?$/);
  if(req.method==='GET'&&match){const page=match[2]?await profileRequestPage(match[1],u.searchParams.get('type')||'',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'):await profilePage(match[1],process.env.STAGING==='yes');return send(res,page?200:404,page||'Not found',page?'text/html; charset=utf-8':'text/plain');}
  if(req.method==='GET'&&['/clubs','/de/vereine'].includes(u.pathname))return send(res,200,renderClubPage(lang,u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'));
