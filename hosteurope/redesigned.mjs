@@ -10,8 +10,11 @@ export function renderRedesign(lang,kind='corporate',message='',staging=false){
  if(!html.includes('action="/enquiry"'))throw Error('Enquiry section missing from redesign');
  const path=lang==='de'?'/de/':'/';
  html=html.replace(/href="mailto:hello@runyourevent\.com\?subject=(?:Project%20sponsorship%20enquiry|Projektsponsoring)"/g,`href="${path}?kind=sponsor#enquiry"`);
- html=html.replace(/href="mailto:hello@runyourevent\.com\?subject=(?:Sports%20club%20project%20proposal|Vereinsprojekt%20vorschlagen)"/g,`href="${path}?kind=club#enquiry"`);
- html=html.replace('</style>',`form label{display:block;font-weight:600;margin:12px 0}form input,form select,form textarea{display:block;box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #81948a}.trap{position:absolute;left:-10000px}</style>`);
+ const clubPath=lang==='de'?'/de/vereine':'/clubs';
+ html=html.replace(/href="mailto:hello@runyourevent\.com\?subject=(?:Sports%20club%20project%20proposal|Vereinsprojekt%20vorschlagen)"/g,`href="${clubPath}"`);
+ html=html.replace('<div class="navend"><div class="languages">',`<div class="navend"><a class="club-link" href="${clubPath}">${lang==='de'?'Für Vereine':'For clubs'}</a><div class="languages">`);
+ html=html.replaceAll('<p class="lead">Launching in Cologne, Bonn and Siegburg. Other locations by enquiry.</p>','').replaceAll('<p>Launching in Cologne, Bonn and Siegburg. Other locations by enquiry.</p>','').replaceAll('<p class="lead">Start in Köln, Bonn und Siegburg. Weitere Orte auf Anfrage.</p>','').replaceAll('<p>Start in Köln, Bonn und Siegburg. Weitere Orte auf Anfrage.</p>','');
+ html=html.replace('</style>',`form label{display:block;font-weight:600;margin:12px 0}form input,form select,form textarea{display:block;box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #81948a}.trap{position:absolute;left:-10000px}.club-link{font-size:13px;font-weight:750;white-space:nowrap;text-decoration:none}@media(max-width:600px){.navend{gap:10px}.brand{font-size:19px}.club-link{font-size:12px}}</style>`);
  if(staging)html=html.replace('<body>',`<body><div style="padding:12px;text-align:center;background:#ffed9c;color:#172e29;font-weight:bold">${lang==='de'?'TESTSEITE – bitte keine echten Anfragen senden':'STAGING TEST – please do not submit real enquiries'}</div>`);
  else html=html.replace('<meta content="noindex,nofollow" name="robots"/>',`<link rel="canonical" href="https://runyourevent.com${path}"/><link rel="alternate" hreflang="en" href="https://runyourevent.com/"/><link rel="alternate" hreflang="de" href="https://runyourevent.com/de/"/><link rel="alternate" hreflang="x-default" href="https://runyourevent.com/"/>`);
  return html;

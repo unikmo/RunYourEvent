@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
 import {renderRedesign as render} from './redesigned.mjs';
+import {renderClubPage} from './club-page.mjs';
 import {validate} from './validation.mjs';
 import {operations} from './operations.mjs';
 import {WorkflowError} from './workflow.mjs';
@@ -22,7 +23,7 @@ async function readBody(req){
 }
 const server=http.createServer(async(req,res)=>{
  try{
- const u=new URL(req.url,origin),lang=['/de','/de/'].includes(u.pathname)?'de':'en';
+ const u=new URL(req.url,origin),lang=['/de','/de/','/de/vereine'].includes(u.pathname)?'de':'en';
  if(req.method==='GET' && u.pathname==='/favicon.svg'){const body=await readFile(new URL('./public/assets/favicon.svg',import.meta.url));res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});return res.end(body);}
  if(req.method==='GET' && /^\/assets\/(makeover|grounds|matchday|skills)\.webp$/.test(u.pathname)){
  const body=await readFile(new URL('./public'+u.pathname,import.meta.url));
@@ -30,21 +31,23 @@ const server=http.createServer(async(req,res)=>{
  }
  if(await operations(req,res,u,pool,origin,send,readBody))return;
  if(req.method==='GET'&&u.pathname==='/health'){await pool.query('SELECT 1');return send(res,200,'ok','text/plain');}
+ if(req.method==='GET'&&['/clubs','/de/vereine'].includes(u.pathname))return send(res,200,renderClubPage(lang,u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'));
  if(req.method==='GET'&&['/','/de','/de/'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'),'text/html; charset=utf-8',process.env.STAGING!=='yes');
  if(req.method!=='POST'||u.pathname!=='/enquiry')return send(res,404,'Not found','text/plain');
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return send(res,403,'Forbidden','text/plain');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000){return send(res,413,'Too large','text/plain');}}
  const p=new URLSearchParams(body),d=validate(p),l=p.get('lang')==='de'?'de':'en';
- if(!d)return send(res,400,render(l,'corporate','error',process.env.STAGING==='yes'));
+ const clubPage=p.get('source')==='club-page';
+ if(!d)return send(res,400,clubPage?renderClubPage(l,'error',process.env.STAGING==='yes'):render(l,'corporate','error',process.env.STAGING==='yes'));
  // Global and per-email throttles; never trust unverified proxy IP headers.
  const now=Math.floor(Date.now()/3600000);
  for(const [key,max] of [['global',60],['email:'+d.email.toLowerCase(),5]]){
  const bucket=createHmac('sha256',process.env.RATE_LIMIT_SECRET).update(key).digest('hex');
  await pool.execute('INSERT INTO rate_limits (bucket,window_start,hits) VALUES (?,?,1) ON DUPLICATE KEY UPDATE hits=IF(window_start=VALUES(window_start),hits+1,1),window_start=VALUES(window_start)',[bucket,now]);
- const [rows]=await pool.execute('SELECT hits FROM rate_limits WHERE bucket=?',[bucket]);if(rows[0].hits>max)return send(res,429,render(l,d.kind,'error',process.env.STAGING==='yes'));
+ const [rows]=await pool.execute('SELECT hits FROM rate_limits WHERE bucket=?',[bucket]);if(rows[0].hits>max)return send(res,429,clubPage?renderClubPage(l,'error',process.env.STAGING==='yes'):render(l,d.kind,'error',process.env.STAGING==='yes'));
  }
  const c=await pool.getConnection(),enquiryId=randomUUID();try{await c.beginTransaction();await c.execute('INSERT INTO enquiries (id,kind,language,organization,contact_name,email,region,team_size,details) VALUES (?,?,?,?,?,?,?,?,?)',[enquiryId,d.kind,d.language,d.organization,d.contact_name,d.email,d.region,d.team_size,d.details]);await c.execute('INSERT INTO notification_queue(id,enquiry_id) VALUES (?,?)',[randomUUID(),enquiryId]);await c.commit();}catch(err){await c.rollback();throw err;}finally{c.release();}
- res.writeHead(303,{'Location':(l==='de'?'/de':'/')+'?received=1#enquiry','Cache-Control':'no-store'});res.end();
+ res.writeHead(303,{'Location':(clubPage?(l==='de'?'/de/vereine':'/clubs'):(l==='de'?'/de':'/'))+'?received=1'+(clubPage?'':'#enquiry'),'Cache-Control':'no-store'});res.end();
  }catch(err){console.error('Request failed:',err.code||err.name);if(!res.headersSent)send(res,503,'Service temporarily unavailable','text/plain');else res.end();}
 });
 server.requestTimeout=15000;server.headersTimeout=10000;

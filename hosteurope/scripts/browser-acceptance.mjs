@@ -26,6 +26,7 @@ try{
   assert.equal(await page.locator('form').getAttribute('action'),'/enquiry');
   assert.equal(await page.locator('input[name=lang]').inputValue(),lang);
   assert.equal(await page.locator('select[name=kind]').inputValue(),'corporate');
+  assert.equal(await page.locator('.club-link').getAttribute('href'),lang==='de'?'/de/vereine':'/clubs');
   assert.ok(await page.locator('input[name=email]').evaluate(e=>e.type==='email'&&e.required));
   await page.locator('a[href="#services"]').last().click();assert.equal(new URL(page.url()).hash,'#services');
   assert.equal(errors.length,0,errors.join('\n'));
@@ -34,6 +35,7 @@ try{
   await page.screenshot({path:'browser-results/'+lang+'-'+width+'.png',fullPage:true});
   await page.goto(base+path+'?kind=club#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'club');
   await page.goto(base+path+'?kind=sponsor#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'sponsor');
+  await page.goto(base+(lang==='de'?'/de/vereine':'/clubs'));assert.equal(await page.locator('input[name=kind]').inputValue(),'club');assert.equal(await page.locator('form').getAttribute('action'),'/enquiry');
   await page.close();console.log('PASS '+lang+' '+width+'px');passed++;
  }
  for(const name of ['makeover','grounds','matchday','skills']){const res=await fetch(base+'/assets/'+name+'.webp');assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/webp');const b=Buffer.from(await res.arrayBuffer());assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
