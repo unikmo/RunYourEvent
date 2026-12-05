@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {matchesSecret,sessionToken,cookie,activeSession,totpCounter} from './session.mjs';import {changeAction} from './changes.mjs';
 test('operator secret and cookie validation',()=>{const s='a'.repeat(40),t='b'.repeat(64);assert.ok(matchesSecret(s,s));assert.equal(matchesSecret('bad',s),false);assert.equal(sessionToken(cookie(t)),t);assert.equal(sessionToken(cookie(t)+'; __Host-rye_operator='+t),null);assert.match(cookie(t),/Secure; HttpOnly; SameSite=Strict/);});
+test('a memorable password must contain at least 16 characters',()=>{assert.equal(matchesSecret('a'.repeat(15),'a'.repeat(15)),false);assert.equal(matchesSecret('a'.repeat(16),'a'.repeat(16)),true);});
 test('anonymous session does not query database',async()=>assert.equal(await activeSession({},''),false));
 test('invalid change rejected before database use',async()=>await assert.rejects(changeAction({},new URLSearchParams({action:'cancel',booking_id:'bad',reason:'test',evidence_ref:'test'}))));
 test('TOTP validates the RFC 6238 test vector and rejects invalid values',()=>{const key='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';assert.equal(totpCounter('287082',key,59000),1);assert.equal(totpCounter('287083',key,59000),null);assert.equal(totpCounter('287082','bad',59000),null);assert.equal(totpCounter('287082',key,180000),null);});

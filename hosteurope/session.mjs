@@ -2,7 +2,7 @@ import {randomBytes,timingSafeEqual,createHmac} from 'node:crypto';
 import {tokenHash} from './workflow.mjs';
 export const cookieName='__Host-rye_operator';
 export function matchesSecret(value,secret){
- return typeof value==='string'&&typeof secret==='string'&&secret.length>=32&&timingSafeEqual(Buffer.from(tokenHash(value),'hex'),Buffer.from(tokenHash(secret),'hex'));
+ return typeof value==='string'&&typeof secret==='string'&&secret.length>=16&&timingSafeEqual(Buffer.from(tokenHash(value),'hex'),Buffer.from(tokenHash(secret),'hex'));
 }
 export function sessionToken(header=''){
  const values=String(header).split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));

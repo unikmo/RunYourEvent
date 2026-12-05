@@ -9,7 +9,7 @@ test -f .env
 const keys=["SITE_ORIGIN","DB_HOST","DB_NAME","DB_USER","DB_PASSWORD","RATE_LIMIT_SECRET","OPERATOR_SECRET","PRIVACY_CONTACT","OPERATOR_NAME","OPERATOR_ADDRESS"];
 for(const k of keys)if(!process.env[k])throw Error("Missing "+k);
 if(!/^https:\/\//.test(process.env.SITE_ORIGIN))throw Error("HTTPS required");
-if(process.env.OPERATOR_SECRET.length<32||process.env.RATE_LIMIT_SECRET.length<32)throw Error("Secrets too short");
+if(process.env.OPERATOR_SECRET.length<16||process.env.RATE_LIMIT_SECRET.length<32)throw Error("Secrets too short");
 if(!process.env.DB_NAME.toLowerCase().includes("staging"))throw Error("Use a dedicated staging database");
 '
 for f in *.mjs; do "$NODE_BIN" --check "$f"; done
