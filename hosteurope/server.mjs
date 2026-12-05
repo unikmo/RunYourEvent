@@ -24,6 +24,7 @@ async function readBody(req){
 const server=http.createServer(async(req,res)=>{
  try{
  const u=new URL(req.url,origin),lang=u.pathname==='/de'?'de':'en';
+ if(req.method==='GET' && u.pathname==='/favicon.svg'){const body=await readFile(new URL('./public/assets/favicon.svg',import.meta.url));res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});return res.end(body);}
  if(req.method==='GET' && /^\/assets\/(makeover|grounds|matchday|skills)\.webp$/.test(u.pathname)){
  const body=await readFile(new URL('./public'+u.pathname,import.meta.url));
  res.writeHead(200,{'Content-Type':'image/webp','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(body);

@@ -13,7 +13,7 @@ try{
  let passed=0;
  for(const lang of ['en','de'])for(const width of [1440,768,390,320]){
   const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1});
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('response',res=>{if(res.status()>=400)errors.push(res.status()+' '+res.url())});page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   const path=lang==='de'?'/de':'/';
   const res=await page.goto(base+path);assert.equal(res.status(),200);
   assert.match(res.headers()['content-security-policy'],/img-src 'self'/);
