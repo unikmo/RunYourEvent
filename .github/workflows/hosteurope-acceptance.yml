@@ -31,7 +31,7 @@ jobs:
           retention-days: 7
       - name: Package verified HostEurope source
         if: success()
-        run: git archive --format=zip --output=../runyourevent-hosteurope-release.zip HEAD hosteurope
+        run: git -C .. archive --format=zip --output=runyourevent-hosteurope-release.zip HEAD hosteurope
       - uses: actions/upload-artifact@v4
         if: success()
         with:

@@ -3,7 +3,7 @@ const db=await mysql.createConnection({host:process.env.DB_HOST,port:Number(proc
 try{
  const [rows]=await db.query('SELECT TABLE_NAME AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()');
  const found=new Set(rows.map(r=>r.n));
- const tables=['enquiries','rate_limits','projects','quotes','bookings','participants','operations_audit','attendance','impact_reports','invoice_records','participation_certificates','operator_sessions','change_records','notification_queue'];
+ const tables=['enquiries','rate_limits','projects','quotes','bookings','participants','operations_audit','attendance','impact_reports','invoice_records','participation_certificates','operator_sessions','change_records','notification_queue','operator_totp_state'];
  for(const t of tables)if(!found.has(t))throw Error('Missing table: '+t);
  console.log('Database schema presence verified: '+tables.length+' tables');
 }finally{await db.end();}
