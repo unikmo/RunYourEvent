@@ -20,6 +20,7 @@ test('sports clubs have their own bilingual project request form',()=>{
   const html=renderClubPage(lang,'',true);
   assert.match(html,/action="\/enquiry"/);assert.match(html,/name="kind" value="club"/);
   assert.match(html,/name="support_type"/);assert.match(html,/name="timing"/);
+  assert.match(html,/value="team_event"/);assert.match(html,/name="materials"/);assert.match(html,/name="insurance_status"/);assert.match(html,/10\s?%/);
   assert.match(html,lang==='en'?/STAGING TEST/:/TESTSEITE/);
   assert.match(renderClubPage(lang,'sent'),/role="status"/);
  }
