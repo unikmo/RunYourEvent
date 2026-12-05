@@ -1,7 +1,7 @@
 import http from 'node:http';
 import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
-import {render} from './content.mjs';
+import {renderRedesign as render} from './redesigned.mjs';
 import {validate} from './validation.mjs';
 import {operations} from './operations.mjs';
 import {WorkflowError} from './workflow.mjs';
@@ -13,8 +13,7 @@ if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must c
 const origin=new URL(process.env.SITE_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw Error('HTTPS required');
 const pool=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,connectionLimit:4,charset:'utf8mb4'});
-const operator={name:process.env.OPERATOR_NAME,address:process.env.OPERATOR_ADDRESS,contact:process.env.PRIVACY_CONTACT};
-function send(res,status,body,type='text/html; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
+function send(res,status,body,type='text/html; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
 async function readBody(req){
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))throw new WorkflowError('Forbidden request');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000)throw new WorkflowError('Request too large');}
@@ -22,21 +21,21 @@ async function readBody(req){
 }
 const server=http.createServer(async(req,res)=>{
  try{
- const u=new URL(req.url,origin),lang=u.pathname==='/de'?'de':'en';
+ const u=new URL(req.url,origin),lang=['/de','/de/'].includes(u.pathname)?'de':'en';
  if(await operations(req,res,u,pool,origin,send,readBody))return;
  if(req.method==='GET'&&u.pathname==='/health'){await pool.query('SELECT 1');return send(res,200,'ok','text/plain');}
- if(req.method==='GET'&&['/','/de'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',operator));
+ if(req.method==='GET'&&['/','/de','/de/'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'));
  if(req.method!=='POST'||u.pathname!=='/enquiry')return send(res,404,'Not found','text/plain');
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return send(res,403,'Forbidden','text/plain');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000){return send(res,413,'Too large','text/plain');}}
  const p=new URLSearchParams(body),d=validate(p),l=p.get('lang')==='de'?'de':'en';
- if(!d)return send(res,400,render(l,'corporate','error',operator));
+ if(!d)return send(res,400,render(l,'corporate','error',process.env.STAGING==='yes'));
  // Global and per-email throttles; never trust unverified proxy IP headers.
  const now=Math.floor(Date.now()/3600000);
  for(const [key,max] of [['global',60],['email:'+d.email.toLowerCase(),5]]){
  const bucket=createHmac('sha256',process.env.RATE_LIMIT_SECRET).update(key).digest('hex');
  await pool.execute('INSERT INTO rate_limits (bucket,window_start,hits) VALUES (?,?,1) ON DUPLICATE KEY UPDATE hits=IF(window_start=VALUES(window_start),hits+1,1),window_start=VALUES(window_start)',[bucket,now]);
- const [rows]=await pool.execute('SELECT hits FROM rate_limits WHERE bucket=?',[bucket]);if(rows[0].hits>max)return send(res,429,render(l,d.kind,'error',operator));
+ const [rows]=await pool.execute('SELECT hits FROM rate_limits WHERE bucket=?',[bucket]);if(rows[0].hits>max)return send(res,429,render(l,d.kind,'error',process.env.STAGING==='yes'));
  }
  const c=await pool.getConnection(),enquiryId=randomUUID();try{await c.beginTransaction();await c.execute('INSERT INTO enquiries (id,kind,language,organization,contact_name,email,region,team_size,details) VALUES (?,?,?,?,?,?,?,?,?)',[enquiryId,d.kind,d.language,d.organization,d.contact_name,d.email,d.region,d.team_size,d.details]);await c.execute('INSERT INTO notification_queue(id,enquiry_id) VALUES (?,?)',[randomUUID(),enquiryId]);await c.commit();}catch(err){await c.rollback();throw err;}finally{c.release();}
  res.writeHead(303,{'Location':(l==='de'?'/de':'/')+'?received=1#enquiry','Cache-Control':'no-store'});res.end();
