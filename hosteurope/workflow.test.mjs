@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {authorized,tokenHash,validId,action,respond} from './workflow.mjs';
+test('operator authentication fails closed',()=>{const s='a'.repeat(40);const h='Basic '+Buffer.from('operator:'+s).toString('base64');assert.equal(authorized(h,s),true);assert.equal(authorized(h,''),false);assert.equal(authorized(h,s+'x'),false);assert.equal(authorized(undefined,s),false);});
+test('tokens and identifiers',()=>{assert.equal(tokenHash('a').length,64);assert.notEqual(tokenHash('a'),tokenHash('b'));assert.equal(validId('x'),false);});
+test('unknown action rolls back',async()=>{const calls=[];const c={beginTransaction:async()=>calls.push('begin'),rollback:async()=>calls.push('rollback'),release:()=>calls.push('release')};await assert.rejects(action({getConnection:async()=>c},new URLSearchParams({action:'invalid'})));assert.deepEqual(calls,['begin','rollback','release']);});
+test('invalid invitation never opens database',async()=>{await assert.rejects(respond({},'bad','accepted','Test'));});
