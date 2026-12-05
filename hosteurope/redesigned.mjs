@@ -13,5 +13,6 @@ export function renderRedesign(lang,kind='corporate',message='',staging=false){
  html=html.replace(/href="mailto:hello@runyourevent\.com\?subject=(?:Sports%20club%20project%20proposal|Vereinsprojekt%20vorschlagen)"/g,`href="${path}?kind=club#enquiry"`);
  html=html.replace('</style>',`form label{display:block;font-weight:600;margin:12px 0}form input,form select,form textarea{display:block;box-sizing:border-box;width:100%;padding:10px;font:inherit;border:1px solid #81948a}.trap{position:absolute;left:-10000px}</style>`);
  if(staging)html=html.replace('<body>',`<body><div style="padding:12px;text-align:center;background:#ffed9c;color:#172e29;font-weight:bold">${lang==='de'?'TESTSEITE – bitte keine echten Anfragen senden':'STAGING TEST – please do not submit real enquiries'}</div>`);
+ else html=html.replace('<meta content="noindex,nofollow" name="robots"/>',`<link rel="canonical" href="https://runyourevent.com${path}"/><link rel="alternate" hreflang="en" href="https://runyourevent.com/"/><link rel="alternate" hreflang="de" href="https://runyourevent.com/de/"/><link rel="alternate" hreflang="x-default" href="https://runyourevent.com/"/>`);
  return html;
 }

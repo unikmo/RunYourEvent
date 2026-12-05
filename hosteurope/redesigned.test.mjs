@@ -13,3 +13,11 @@ test('redesign connects all three enquiry types and displays submission status i
   assert.doesNotMatch(html,/email app will open|E-Mail-Anwendung öffnet sich/);
  }
 });
+test('only production pages permit indexing and declare accurate language alternatives',()=>{
+ for(const [lang,path] of [['en','/'],['de','/de/']]){
+  const live=renderRedesign(lang),stage=renderRedesign(lang,'corporate','',true);
+  assert.match(live,new RegExp(`rel="canonical" href="https://runyourevent.com${path}"`));
+  assert.match(live,/hreflang="en"/);assert.match(live,/hreflang="de"/);
+  assert.doesNotMatch(live,/name="robots"/);assert.match(stage,/noindex,nofollow/);
+ }
+});
