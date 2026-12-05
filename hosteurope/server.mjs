@@ -13,7 +13,7 @@ if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must c
 const origin=new URL(process.env.SITE_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw Error('HTTPS required');
 const pool=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,connectionLimit:4,charset:'utf8mb4'});
-function send(res,status,body,type='text/html; charset=utf-8',indexable=false){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer',...(!indexable?{'X-Robots-Tag':'noindex, nofollow'}:{}),'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
+function send(res,status,body,type='text/html; charset=utf-8',indexable=false){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin',...(!indexable?{'X-Robots-Tag':'noindex, nofollow'}:{}),'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
 async function readBody(req){
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))throw new WorkflowError('Forbidden request');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000)throw new WorkflowError('Request too large');}
