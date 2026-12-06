@@ -21,3 +21,5 @@ test('only production pages permit indexing and declare accurate language altern
   assert.doesNotMatch(live,/name="robots"/);assert.match(stage,/noindex,nofollow/);
  }
 });
+
+test('bilingual activity choice has exactly two accessible radios and a high-contrast selected state',()=>{for(const lang of ['en','de']){const html=renderRedesign(lang);assert.equal((html.match(/name="activity_choice"/g)||[]).length,2);assert.match(html,/value="corporate_volunteering" checked/);assert.match(html,/value="corporate_event"/);assert.match(html,/input:checked\+span\{background:#204a3b;color:#fff;border-color:#204a3b\}/);assert.match(html,/input:focus-visible\+span/);assert.match(html,lang==='de'?/Firmenevents/:/Corporate Events/);}});
