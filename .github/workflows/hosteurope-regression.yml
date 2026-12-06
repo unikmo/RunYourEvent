@@ -8,7 +8,32 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: synthetic-root
+          MARIADB_DATABASE: rye_staging
+          MARIADB_USER: rye
+          MARIADB_PASSWORD: synthetic-test
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      SITE_ORIGIN: https://staging.example.invalid
+      DB_HOST: 127.0.0.1
+      DB_NAME: rye_staging
+      DB_USER: rye
+      DB_PASSWORD: synthetic-test
+      RATE_LIMIT_SECRET: synthetic-ci-rate-limit-secret-not-production
+      OPERATOR_SECRET: synthetic-ci-only
+      OPERATOR_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+      PRIVACY_CONTACT: privacy@example.invalid
+      OPERATOR_NAME: Synthetic
+      OPERATOR_ADDRESS: Synthetic
+      STAGING: 'yes'
+      ALLOW_SYNTHETIC_TEST: 'yes'
     defaults:
       run:
         working-directory: hosteurope
@@ -20,3 +45,19 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node --check server.mjs
+      - name: Apply schemas on disposable MariaDB
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y mariadb-client
+          for f in schema.sql schema-wp04.sql schema-wp05.sql schema-hardening.sql schema-totp.sql schema-directory-foundation.sql schema-activity-choice.sql schema-activity-choice.sql; do
+            MYSQL_PWD="$DB_PASSWORD" mariadb -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" < "$f"
+          done
+      - run: node scripts/integration.mjs
+      - name: Playwright acceptance and live HTTP persistence
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+          node server.mjs > /tmp/rye-ci.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3101/health && break; sleep 1; done
+          node scripts/activity-acceptance.mjs
