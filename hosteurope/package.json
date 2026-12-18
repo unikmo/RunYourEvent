@@ -1,0 +1,17 @@
+{
+  "name": "runyourevent-hosteurope",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mysql2": "3.26.1",
+    "nodemailer": "10.6.3"
+  }
+}

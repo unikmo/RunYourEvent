@@ -11,14 +11,14 @@ const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-int
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "RunYourEvent | Freiwilliges Engagement im Sport", template: '%s | RunYourEvent' },
-  description: "Hilf im Sportverein, bring dein Team mit oder finde Unterstützung für deinen Verein. Unternehmen und Organisationen können selbst anpacken oder freiwillige Einsätze finanzieren.",
+  title: { default: "RunYourEvent | Corporate Social Days im Sportverein", template: '%s | RunYourEvent' },
+  description: "Corporate Volunteering für Sportvereine: Teameinsätze mit konkreten Aufgaben, individuellem Angebot und bestätigtem Engagement.",
   applicationName: 'RunYourEvent',
-  category: "Freiwilliges Engagement im Sport",
-  keywords: ["freiwilliges Engagement im Sport","Freiwillige für Sportvereine","Helfer im Fußballverein","zwei Stunden freiwillig helfen","Engagementstunden für Schüler und Studierende","Nachweis für freiwilliges Engagement","Helfer am Spieltag","Plattform für freiwilliges Engagement im Sport"],
+  category: "Corporate Volunteering",
+  keywords: ["Corporate Volunteering","Social Day Unternehmen","Sozialer Teamevent","Corporate Volunteering Sportverein","Social Day Köln Bonn","Mitarbeiterengagement"],
   alternates: { canonical: '/' },
-  openGraph: { type:'website', locale:'de_DE', url:'/', siteName:'RunYourEvent', title:"RunYourEvent | Freiwilliges Engagement im Sport", description:"Hilf 2–4 Stunden. Mach Sport vor Ort möglich." },
-  twitter: { card:'summary', title:"RunYourEvent | Freiwilliges Engagement im Sport", description:"Freiwillig im Sport helfen – mit klaren Aufgaben für 2–4 Stunden." },
+  openGraph: { type:'website', locale:'de_DE', url:'/', siteName:'RunYourEvent', title:"RunYourEvent | Corporate Social Days im Sportverein", description:"Dein Team. Ein Tag. Ein stärkerer Verein." },
+  twitter: { card:'summary', title:"RunYourEvent | Corporate Social Days im Sportverein", description:"Corporate Social Days mit konkreten Sportvereinsprojekten." },
   robots: { index:!isPreview, follow:!isPreview, googleBot:{index:!isPreview,follow:!isPreview,'max-image-preview':'large','max-snippet':-1,'max-video-preview':-1} },
 }
 

@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS attendance (
+ participant_id CHAR(36) PRIMARY KEY,
+ minutes SMALLINT UNSIGNED NOT NULL,
+ club_verification_ref VARCHAR(250) NOT NULL,
+ verified_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (participant_id) REFERENCES participants(id),
+ CHECK (minutes BETWEEN 0 AND 480)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS impact_reports (
+ booking_id CHAR(36) PRIMARY KEY,
+ outcome TEXT NOT NULL,
+ club_verification_ref VARCHAR(250) NOT NULL,
+ participant_count SMALLINT UNSIGNED NOT NULL,
+ verified_minutes INT UNSIGNED NOT NULL,
+ finalized_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (booking_id) REFERENCES bookings(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS invoice_records (
+ id CHAR(36) PRIMARY KEY,
+ booking_id CHAR(36) NOT NULL UNIQUE,
+ invoice_number VARCHAR(100) NOT NULL UNIQUE,
+ document_ref VARCHAR(250) NOT NULL,
+ amount_cents INT UNSIGNED NOT NULL,
+ issued_on DATE NOT NULL,
+ due_on DATE NOT NULL,
+ payment_ref VARCHAR(250) NULL,
+ paid_at TIMESTAMP NULL DEFAULT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (booking_id) REFERENCES bookings(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS participation_certificates (
+ id CHAR(36) PRIMARY KEY,
+ participant_id CHAR(36) NOT NULL UNIQUE,
+ participant_name VARCHAR(150) NOT NULL,
+ project_title VARCHAR(200) NOT NULL,
+ project_date DATE NOT NULL,
+ minutes SMALLINT UNSIGNED NOT NULL,
+ issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (participant_id) REFERENCES participants(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
