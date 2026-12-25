@@ -25,6 +25,15 @@ test('sports clubs have their own bilingual project request form',()=>{
   assert.match(renderClubPage(lang,'sent'),/role="status"/);
  }
 });
+test('homepage hero and service images stay distinct in both languages',()=>{
+ for(const lang of ['en','de']){
+  const html=renderRedesign(lang);
+  const srcs=[...html.matchAll(/src="(\/assets\/[^"]+\.webp)"/g)].map(m=>m[1]);
+  assert.deepEqual(srcs,['/assets/community-day.webp','/assets/makeover.webp','/assets/grounds.webp','/assets/matchday.webp','/assets/skills.webp']);
+  assert.equal(new Set(srcs).size,srcs.length);
+  assert.notEqual(srcs[0],srcs[1]);
+ }
+});
 test('only production pages permit indexing and declare accurate language alternatives',()=>{
  for(const [lang,path] of [['en','/'],['de','/de/']]){
   const live=renderRedesign(lang),stage=renderRedesign(lang,'corporate','',true);

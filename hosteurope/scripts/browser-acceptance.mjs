@@ -21,6 +21,9 @@ try{
   assert.match(await page.locator('h1').innerText(),lang==='en'?/Your team. One day./:/Ihr Team. Ein Tag./);
   assert.equal(await page.locator('.activity').count(),4);assert.equal(await page.locator('.packages .offer').count(),3);
   assert.equal(await page.locator('img').count(),5);
+  const srcs=await page.locator('img').evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src')));
+  assert.deepEqual(srcs,['/assets/community-day.webp','/assets/makeover.webp','/assets/grounds.webp','/assets/matchday.webp','/assets/skills.webp']);
+  assert.equal(new Set(srcs).size,srcs.length);
   for(const image of await page.locator('img').all()){await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.ok(await image.evaluate(el=>el.naturalWidth>0&&el.alt.trim().length>0));}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'horizontal overflow '+lang+' '+width);
   assert.equal(await page.locator('form').getAttribute('action'),'/enquiry');
@@ -38,9 +41,9 @@ try{
   await page.goto(base+(lang==='de'?'/de/vereine':'/clubs'));assert.equal(await page.locator('input[name=kind]').inputValue(),'club');assert.equal(await page.locator('form').getAttribute('action'),'/enquiry');
   await page.close();console.log('PASS '+lang+' '+width+'px');passed++;
  }
- for(const name of ['makeover','grounds','matchday','skills']){const res=await fetch(base+'/assets/'+name+'.webp');assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/webp');const b=Buffer.from(await res.arrayBuffer());assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
+ for(const name of ['community-day','makeover','grounds','matchday','skills']){const res=await fetch(base+'/assets/'+name+'.webp');assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/webp');const b=Buffer.from(await res.arrayBuffer());assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
  assert.equal((await fetch(base+'/assets/not-allowed.webp')).status,404);
  assert.equal((await fetch(base+'/enquiry',{method:'POST',headers:{origin:'https://other.invalid','content-type':'application/x-www-form-urlencoded'},body:'kind=corporate'})).status,403);
  assert.equal((await fetch(base+'/enquiry',{method:'POST',headers:{origin:env.SITE_ORIGIN,'content-type':'application/x-www-form-urlencoded'},body:'kind=corporate&lang=en'})).status,400);
- console.log('PASS '+passed+' language/viewport combinations; four image responses, allowlist and form rejection.');
+ console.log('PASS '+passed+' language/viewport combinations; five image responses, allowlist and form rejection.');
 }finally{await browser?.close();app.kill();}
