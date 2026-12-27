@@ -4,6 +4,7 @@ import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
 import {renderRedesign as render} from './redesigned.mjs';
 import {legalRoute,renderLegal} from './legal.mjs';
+import {robotsTxt,sitemapXml} from './seo.mjs';
 import {renderClubPage} from './club-page.mjs';
 import {directoryPage,profilePage,profileRequestPage,profileState} from './club-directory.mjs';
 import {validate} from './validation.mjs';
@@ -17,7 +18,16 @@ if(process.env.RATE_LIMIT_SECRET.length<32)throw Error('RATE_LIMIT_SECRET must c
 const origin=new URL(process.env.SITE_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw Error('HTTPS required');
 const pool=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,connectionLimit:4,charset:'utf8mb4'});
-function send(res,status,body,type='text/html; charset=utf-8',indexable=false){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin',...(!indexable?{'X-Robots-Tag':'noindex, nofollow'}:{}),'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
+function send(res,status,body,type='text/html; charset=utf-8',indexable=false){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin',...(!indexable?{'X-Robots-Tag':res.adminNoArchive?'noindex, nofollow, noarchive':'noindex, nofollow'}:{}),'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);}
+function hardenAdmin(res){
+ res.adminNoArchive=true;
+ const writeHead=res.writeHead.bind(res);
+ res.writeHead=(status,reason,headers)=>{
+  if(reason&&typeof reason==='object'){reason={...reason,'X-Robots-Tag':'noindex, nofollow, noarchive'};return writeHead(status,reason);}
+  headers={...(headers||{}),'X-Robots-Tag':'noindex, nofollow, noarchive'};
+  return reason===undefined?writeHead(status,headers):writeHead(status,reason,headers);
+ };
+}
 async function readBody(req){
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))throw new WorkflowError('Forbidden request');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000)throw new WorkflowError('Request too large');}
@@ -26,6 +36,9 @@ async function readBody(req){
 const server=http.createServer(async(req,res)=>{
  try{
  const u=new URL(req.url,origin),lang=['/de','/de/','/de/vereine'].includes(u.pathname)?'de':'en';
+ if(u.pathname==='/admin'||u.pathname.startsWith('/admin/'))hardenAdmin(res);
+ if(req.method==='GET'&&u.pathname==='/robots.txt')return send(res,200,robotsTxt(),'text/plain; charset=utf-8');
+ if(req.method==='GET'&&u.pathname==='/sitemap.xml')return send(res,200,sitemapXml(origin),'application/xml; charset=utf-8',process.env.STAGING!=='yes');
  if(req.method==='GET' && u.pathname==='/favicon.svg'){const body=await readFile(new URL('./public/assets/favicon.svg',import.meta.url));res.writeHead(200,{'Content-Type':'image/svg+xml','Content-Length':body.length,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});return res.end(body);}
  if(req.method==='GET' && /^\/assets\/(makeover|grounds|matchday|skills|community-day)\.webp$/.test(u.pathname)){
  const body=await readFile(new URL('./public'+u.pathname,import.meta.url));

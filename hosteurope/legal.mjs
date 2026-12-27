@@ -1,14 +1,15 @@
 import {escapeHtml as e} from './content.mjs';
 
 export const legalPaths={
- imprint:{en:'/imprint',de:'/de/impressum'},
- privacy:{en:'/privacy',de:'/de/datenschutz'},
- terms:{en:'/terms',de:'/de/agb'},
+ imprint:{en:'/imprint',de:'/impressum'},
+ privacy:{en:'/privacy',de:'/datenschutz'},
+ terms:{en:'/terms',de:'/agb'},
 };
 
 const aliases={
- '/imprint':['imprint','en'],'/impressum':['imprint','en'],
- '/privacy':['privacy','en'],'/terms':['terms','en'],
+ '/imprint':['imprint','en'],'/impressum':['imprint','de'],
+ '/privacy':['privacy','en'],'/datenschutz':['privacy','de'],
+ '/terms':['terms','en'],'/agb':['terms','de'],
  '/de/impressum':['imprint','de'],'/de/imprint':['imprint','de'],
  '/de/datenschutz':['privacy','de'],'/de/privacy':['privacy','de'],
  '/de/agb':['terms','de'],'/de/terms':['terms','de'],

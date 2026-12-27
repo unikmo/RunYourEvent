@@ -4,10 +4,13 @@ import {legalRoute,renderLegal} from './legal.mjs';
 
 test('legal routes resolve bilingual imprint, privacy and terms pages',()=>{
  assert.deepEqual(legalRoute('/imprint'),{kind:'imprint',lang:'en'});
+ assert.deepEqual(legalRoute('/impressum'),{kind:'imprint',lang:'de'});
  assert.deepEqual(legalRoute('/de/impressum'),{kind:'imprint',lang:'de'});
  assert.deepEqual(legalRoute('/privacy'),{kind:'privacy',lang:'en'});
+ assert.deepEqual(legalRoute('/datenschutz'),{kind:'privacy',lang:'de'});
  assert.deepEqual(legalRoute('/de/datenschutz'),{kind:'privacy',lang:'de'});
  assert.deepEqual(legalRoute('/terms'),{kind:'terms',lang:'en'});
+ assert.deepEqual(legalRoute('/agb'),{kind:'terms',lang:'de'});
  assert.deepEqual(legalRoute('/de/agb'),{kind:'terms',lang:'de'});
  assert.equal(legalRoute('/admin'),null);
 });
@@ -24,7 +27,9 @@ test('legal pages match site language switcher and omit public email',()=>{
   const html=renderLegal(kind,lang);
   for(const needle of needles)assert.match(html,new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   assert.doesNotMatch(html,/hello@runyourevent\.com|mailto:/);
-  assert.match(html,lang==='en'?/href="\/imprint"/:/href="\/de\/impressum"/);
+  assert.match(html,lang==='en'?/href="\/imprint"/:/href="\/impressum"/);
+  assert.match(html,lang==='en'?/href="\/privacy"/:/href="\/datenschutz"/);
+  assert.match(html,lang==='en'?/href="\/terms"/:/href="\/agb"/);
   assert.match(html,/hreflang="en"/);assert.match(html,/hreflang="de"/);
  }
 });

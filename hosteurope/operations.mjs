@@ -4,7 +4,7 @@ import {deliveryActions,deliveryAction} from './delivery.mjs';
 import {activeSession,login,logout,cookie} from './session.mjs';
 import {changeActions,changeAction} from './changes.mjs';
 import {clubs,profileState,setProfileState} from './club-directory.mjs';
-const page=(title,body)=>'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+e(title)+'</title><style>body{font:16px/1.5 system-ui;max-width:1100px;margin:32px auto;padding:16px}article,form{border:1px solid #ccc;padding:16px;margin:12px 0}label{display:block;margin:8px 0}input,textarea,select{display:block;max-width:100%;padding:8px}textarea{width:95%}button{padding:10px}code{overflow-wrap:anywhere}</style><main><h1>'+e(title)+'</h1>'+body+'</main></html>';
+const page=(title,body)=>'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>'+e(title)+'</title><style>body{font:16px/1.5 system-ui;max-width:1100px;margin:32px auto;padding:16px}article,form{border:1px solid #ccc;padding:16px;margin:12px 0}label{display:block;margin:8px 0}input,textarea,select{display:block;max-width:100%;padding:8px}textarea{width:95%}button{padding:10px}code{overflow-wrap:anywhere}</style><main><h1>'+e(title)+'</h1>'+body+'</main></html>';
 const field=(n,label,type='text')=>'<label>'+e(label)+'<input required name="'+n+'" type="'+type+'"></label>';
 const area=(n,label)=>'<label>'+e(label)+'<textarea required name="'+n+'"></textarea></label>';
 const hidden=(n,v)=>'<input type="hidden" name="'+n+'" value="'+e(v)+'">';
