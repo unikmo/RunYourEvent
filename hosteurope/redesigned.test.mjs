@@ -11,6 +11,7 @@ test('redesign connects all three enquiry types and displays submission status i
   assert.ok(html.includes(lang==='en'?'href="/clubs"':'href="/de/vereine"'));
   assert.doesNotMatch(html,/Launching in Cologne|Start in Köln/);
   assert.match(html,/role="status"/);
+  assert.match(html,lang==='en'?/individual written quotation and a PlanetHike OÜ SEPA invoice/:/schriftliches Angebot und eine SEPA-Rechnung der PlanetHike OÜ/);
   assert.match(html,lang==='en'?/STAGING TEST/:/TESTSEITE/);
   assert.doesNotMatch(html,/email app will open|E-Mail-Anwendung öffnet sich/);
   assert.doesNotMatch(html,/hello@runyourevent\.com|mailto:|#privacy/);
@@ -29,6 +30,7 @@ test('sports clubs have their own bilingual project request form',()=>{
   assert.match(html,lang==='en'?/href="\/privacy"/:/href="\/datenschutz"/);
   assert.match(html,lang==='en'?/STAGING TEST/:/TESTSEITE/);
   assert.match(renderClubPage(lang,'sent'),/role="status"/);
+  assert.match(renderClubPage(lang,'sent'),lang==='en'?/individual written quotation and a PlanetHike OÜ SEPA invoice/:/schriftliches Angebot und eine SEPA-Rechnung der PlanetHike OÜ/);
  }
 });
 test('homepage hero and service images stay distinct in both languages',()=>{

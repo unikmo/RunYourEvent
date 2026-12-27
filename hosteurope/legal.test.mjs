@@ -21,8 +21,8 @@ test('legal pages match site language switcher and omit public email',()=>{
   ['imprint','de',['PlanetHike OÜ','17233027','Järvevana tee 9','/de/#enquiry']],
   ['privacy','en',['enquiry type','24 months','enquiry form']],
   ['privacy','de',['Art der Anfrage','24 Monate','Anfrageformular']],
-  ['terms','en',['B2B corporate Social Days','quoted individually','event insurance','rescheduling']],
-  ['terms','de',['B2B Corporate Social Days','individuell angeboten','Versicherungsschutz','Verschiebung']],
+  ['terms','en',['B2B corporate Social Days','quoted individually','Payment &amp; Invoicing','SEPA bank transfer','50% non-refundable booking deposit','14 days before the event date','event insurance','rescheduling']],
+  ['terms','de',['B2B Corporate Social Days','individuell angeboten','Zahlung &amp; Rechnungsstellung','SEPA-Überweisung','50 %ige nicht erstattungsfähige Buchungsanzahlung','14 Tage vor dem Veranstaltungstermin','Versicherungsschutz','Verschiebung']],
  ]){
   const html=renderLegal(kind,lang);
   for(const needle of needles)assert.match(html,new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
