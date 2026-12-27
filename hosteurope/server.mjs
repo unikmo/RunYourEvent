@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID,createHmac} from 'node:crypto';
 import mysql from 'mysql2/promise';
 import {renderRedesign as render} from './redesigned.mjs';
+import {legalRoute,renderLegal} from './legal.mjs';
 import {renderClubPage} from './club-page.mjs';
 import {directoryPage,profilePage,profileRequestPage,profileState} from './club-directory.mjs';
 import {validate} from './validation.mjs';
@@ -37,12 +38,19 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&match){const page=match[2]?await profileRequestPage(match[1],u.searchParams.get('type')||'',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'):await profilePage(match[1],process.env.STAGING==='yes');return send(res,page?200:404,page||'Not found',page?'text/html; charset=utf-8':'text/plain');}
  if(req.method==='GET'&&['/clubs','/de/vereine'].includes(u.pathname))return send(res,200,renderClubPage(lang,u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'));
  if(req.method==='GET'&&['/','/de','/de/'].includes(u.pathname))return send(res,200,render(lang,u.searchParams.get('kind')||'corporate',u.searchParams.get('received')==='1'?'sent':'',process.env.STAGING==='yes'),'text/html; charset=utf-8',process.env.STAGING!=='yes');
+ const legal=legalRoute(u.pathname);
+ if(req.method==='GET'&&legal)return send(res,200,renderLegal(legal.kind,legal.lang,process.env.STAGING==='yes'),'text/html; charset=utf-8',process.env.STAGING!=='yes');
  if(req.method!=='POST'||u.pathname!=='/enquiry')return send(res,404,'Not found','text/plain');
  if(req.headers.origin!==origin||!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return send(res,403,'Forbidden','text/plain');
  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>16000){return send(res,413,'Too large','text/plain');}}
- const p=new URLSearchParams(body),d=validate(p),l=p.get('lang')==='de'?'de':'en';
+ const p=new URLSearchParams(body),l=p.get('lang')==='de'?'de':'en';
  const clubPage=p.get('source')==='club-page';
  const directoryRequest=p.get('source')==='directory-request';
+ if(String(p.get('website')||'').trim()){
+  const destination=directoryRequest&&p.get('profile_slug')?`/vereinsprofile/${encodeURIComponent(p.get('profile_slug'))}/anfrage?type=${encodeURIComponent(p.get('request_type')||'')}&received=1`:(clubPage?(l==='de'?'/de/vereine':'/clubs'):(l==='de'?'/de':'/'))+'?received=1'+(clubPage?'':'#enquiry');
+  res.writeHead(303,{'Location':destination,'Cache-Control':'no-store'});return res.end();
+ }
+ const d=validate(p);
  if(!d){const page=directoryRequest?await profileRequestPage(p.get('profile_slug'),p.get('request_type'),'error',process.env.STAGING==='yes'):clubPage?renderClubPage(l,'error',process.env.STAGING==='yes'):render(l,'corporate','error',process.env.STAGING==='yes');return send(res,400,page||'Invalid request');}
  if(directoryRequest){const state=await profileState(),status=state[d.profile_slug]?.status;if(status==='removed'||(status==='claimed'&&d.request_type==='claim'))return send(res,400,'Request unavailable','text/plain');}
  // Global and per-email throttles; never trust unverified proxy IP headers.

@@ -13,6 +13,10 @@ test('redesign connects all three enquiry types and displays submission status i
   assert.match(html,/role="status"/);
   assert.match(html,lang==='en'?/STAGING TEST/:/TESTSEITE/);
   assert.doesNotMatch(html,/email app will open|E-Mail-Anwendung öffnet sich/);
+  assert.doesNotMatch(html,/hello@runyourevent\.com|mailto:|#privacy/);
+  assert.match(html,lang==='en'?/href="\/privacy"/:/href="\/de\/datenschutz"/);
+  assert.match(html,lang==='en'?/href="\/imprint"/:/href="\/de\/impressum"/);
+  assert.match(html,lang==='en'?/href="\/terms"/:/href="\/de\/agb"/);
  }
 });
 test('sports clubs have their own bilingual project request form',()=>{
@@ -21,6 +25,8 @@ test('sports clubs have their own bilingual project request form',()=>{
   assert.match(html,/action="\/enquiry"/);assert.match(html,/name="kind" value="club"/);
   assert.match(html,/name="support_type"/);assert.match(html,/name="timing"/);
   assert.match(html,/value="team_event"/);assert.match(html,/name="materials"/);assert.match(html,/name="insurance_status"/);assert.match(html,/10\s?%/);
+  assert.doesNotMatch(html,/hello@runyourevent\.com|mailto:|#privacy/);
+  assert.match(html,lang==='en'?/href="\/privacy"/:/href="\/de\/datenschutz"/);
   assert.match(html,lang==='en'?/STAGING TEST/:/TESTSEITE/);
   assert.match(renderClubPage(lang,'sent'),/role="status"/);
  }
