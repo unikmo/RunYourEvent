@@ -6,7 +6,7 @@ const request=(path,options={})=>fetch(new URL(path,base),{redirect:'manual',sig
 for(const [path,needle] of [['/','Your team'],['/de','Ihr Team'],['/health','ok']]){
  const r=await request(path);assert.equal(r.status,200);assert.ok((await r.text()).includes(needle));console.log('PASS '+path);
 }
-for(const name of ['makeover','grounds','matchday','skills']){const r=await request('/assets/'+name+'.webp');assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');const b=Buffer.from(await r.arrayBuffer());assert.equal(b.toString('ascii',8,12),'WEBP');console.log('PASS photo '+name);}
+for(const name of ['community-day','makeover','grounds','matchday','skills']){const r=await request('/assets/'+name+'.webp');assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');const b=Buffer.from(await r.arrayBuffer());assert.equal(b.toString('ascii',8,12),'WEBP');console.log('PASS photo '+name);}
 assert.equal((await request('/favicon.svg')).status,200);
 assert.equal((await request('/admin')).status,401);
 assert.equal((await request('/admin/delivery')).status,401);
