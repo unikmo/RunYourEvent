@@ -5,6 +5,11 @@ on:
     paths:
       - 'hosteurope/**'
       - '.github/workflows/hosteurope-acceptance.yml'
+  pull_request:
+    branches: [strategy/corporate-first-2026-12]
+    paths:
+      - 'hosteurope/**'
+      - '.github/workflows/hosteurope-acceptance.yml'
 permissions:
   contents: read
 jobs:
