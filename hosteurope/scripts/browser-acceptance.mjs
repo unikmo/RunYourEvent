@@ -20,6 +20,9 @@ try{
   assert.equal(await page.locator('html').getAttribute('lang'),lang);
   assert.match(await page.locator('h1').innerText(),lang==='en'?/Your team. One day./:/Ihr Team. Ein Tag./);
   assert.equal(await page.locator('.activity').count(),4);assert.equal(await page.locator('.packages .offer').count(),3);
+  assert.equal(await page.locator('.packages .package-price').count(),3);
+  assert.doesNotMatch(await res.text(),/hello@runyourevent\.com/);
+  assert.match(await page.locator('.packages').innerText(),lang==='en'?/From €1,800/:/Ab 1.800 €/);
   assert.equal(await page.locator('img').count(),5);
   for(const image of await page.locator('img').all()){await image.scrollIntoViewIfNeeded();await image.evaluate(el=>el.decode());assert.ok(await image.evaluate(el=>el.naturalWidth>0&&el.alt.trim().length>0));}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'horizontal overflow '+lang+' '+width);
@@ -33,9 +36,27 @@ try{
   for(const selector of ['.button.secondary','.button.light']){const el=page.locator(selector).first();await el.hover();const colors=await el.evaluate(el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor]});const luminance=c=>{const a=c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4});return a[0]*.2126+a[1]*.7152+a[2]*.0722};const a=colors.map(luminance).sort((a,b)=>a-b);assert.ok((a[1]+.05)/(a[0]+.05)>=4.5,'hover contrast '+selector+' '+colors.join(' / '));}
   await page.mouse.move(0,0);await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'browser-results/'+lang+'-'+width+'.png',fullPage:true});
+  for(const format of ['team-impact','club-impact-day','annual-impact']){
+    await page.goto(base+path);
+    await page.locator('.packages .offer a[href*="format='+format+'"]').click();
+    await page.waitForURL('**/*format='+format+'#enquiry');
+    assert.equal(await page.locator('select[name=corporate_format]').inputValue(),format);
+  }
+  await page.locator('a[href="?kind=contact#enquiry"]').click();
+  await page.waitForURL('**/*kind=contact#enquiry');
+  assert.equal(await page.locator('input[name=source]').inputValue(),'operator-contact');
+  assert.equal(await page.locator('input[name=organization]').count(),0);
   await page.goto(base+path+'?kind=club#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'club');
   await page.goto(base+path+'?kind=sponsor#enquiry');assert.equal(await page.locator('select[name=kind]').inputValue(),'sponsor');
   await page.goto(base+(lang==='de'?'/de/vereine':'/clubs'));assert.equal(await page.locator('input[name=kind]').inputValue(),'club');assert.equal(await page.locator('form').getAttribute('action'),'/enquiry');
+  assert.equal(await page.locator('form [required]').count(),6);
+  assert.equal(await page.locator('input[name=source]').inputValue(),'club-listing');
+  assert.equal(await page.locator('select[name=offer_type] option').count(),4);
+  await page.goto(base+'/vereinsprofile?name=Judoschule&lang='+lang);
+  assert.equal(await page.locator('a[href*="type=offer"]').count(),1);
+  await page.locator('a[href*="type=offer"]').click();
+  assert.equal(await page.locator('input[name=request_type]').inputValue(),'offer');
+  assert.equal(await page.locator('input[name=organization]').inputValue(),'Judoschule Bonn e.V.');
   await page.close();console.log('PASS '+lang+' '+width+'px');passed++;
  }
  for(const name of ['makeover','grounds','matchday','skills']){const res=await fetch(base+'/assets/'+name+'.webp');assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/webp');const b=Buffer.from(await res.arrayBuffer());assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}

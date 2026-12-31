@@ -19,3 +19,16 @@ test('claim requests never grant editing automatically',async()=>{
  assert.match(request,/unabhängigen Vereinskontakt/);assert.match(request,/name="request_type" value="claim"/);assert.match(request,/action="\/enquiry"/);
  assert.equal(await profileRequestPage('judoschule-bonn','unexpected'),null);
 });
+
+test('directory and profiles expose direct claim and offer requests in both languages',async()=>{
+ const en=await directoryPage(false,new URLSearchParams('lang=en&q=Judoschule%20Bonn'));
+ assert.match(en,/Claim this club/);assert.match(en,/Submit a club offer/);
+ const profile=await profilePage('judoschule-bonn',false,'en');
+ assert.match(profile,/type=offer&amp;lang=en/);
+ const request=await profileRequestPage('judoschule-bonn','offer','',false,'en');
+ assert.match(request,/name="request_type" value="offer"/);
+ assert.match(request,/name="sport_disciplines" maxlength="180" value="Judo"/);
+ assert.match(request,/name="lang" value="en"/);
+ assert.match(request,/independent club contact/);
+ assert.equal(await profileRequestPage('not-a-club','offer'),null);
+});

@@ -12,7 +12,7 @@ for (const [lang, file] of [['en', 'index.html'], ['de', 'de.html']]) {
   const text = lang === 'de' ? 'Schreib uns eine E-Mail' : 'Email us about your project';
   const html = render(lang, 'corporate', '', operator).replace(
     /<form method="post" action="\/enquiry">[\s\S]*?<\/form>/,
-    `<p><a class="button" href="mailto:hello@runyourevent.com">${text}</a></p>`,
+    `<p><a class="button" href="mailto:hello&#64;runyourevent&#46;com">${text}</a></p>`,
   );
   if (html.includes('<form method="post"')) throw new Error('Public enquiry form was not replaced');
   await writeFile(resolve(target, file), html, 'utf8');
