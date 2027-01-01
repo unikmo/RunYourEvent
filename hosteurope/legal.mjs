@@ -39,7 +39,7 @@ const pages={
  imprint:{
   en:{
    title:'Imprint',
-   lead:'Legal notice for RunYourEvent, a corporate Social Day coordination service.',
+   lead:'Legal notice for this coordination service.',
    sections:[
     ['Operator','RunYourEvent is operated by PlanetHike OÜ.'],
     ['Registry code','17233027'],
@@ -49,7 +49,7 @@ const pages={
   },
   de:{
    title:'Impressum',
-   lead:'Impressum für RunYourEvent, einen Koordinationsdienst für Corporate Social Days.',
+   lead:'Impressum für diesen Koordinationsdienst.',
    sections:[
     ['Betreiber','RunYourEvent ist ein Angebot der PlanetHike OÜ.'],
     ['Registernummer','17233027'],
@@ -61,7 +61,7 @@ const pages={
  privacy:{
   en:{
    title:'Privacy Policy',
-   lead:'This notice explains how enquiry data is handled under the GDPR.',
+   lead:'How enquiry data is handled under the GDPR.',
    sections:[
     ['Controller','PlanetHike OÜ, Järvevana tee 9, 11314 Tallinn, Estonia, registry code 17233027, is the controller for RunYourEvent enquiry data.'],
     ['Enquiry form data','The enquiry form collects enquiry type, organization, contact name, work email, city or region, optional team size, project details and preferred dates, language, and a timestamp. A hidden honeypot field is checked on the server to reject automated spam. We use this information only to assess and respond to the enquiry, prepare an individual quotation, and coordinate a corporate Social Day or related club or sponsorship request.'],
@@ -74,7 +74,7 @@ const pages={
   },
   de:{
    title:'Datenschutzerklärung',
-   lead:'Diese Hinweise erläutern die Verarbeitung von Anfragedaten nach der DSGVO.',
+   lead:'Verarbeitung von Anfragedaten nach der DSGVO.',
    sections:[
     ['Verantwortlicher','Verantwortlich für Anfragedaten von RunYourEvent ist die PlanetHike OÜ, Järvevana tee 9, 11314 Tallinn, Estland, Registernummer 17233027.'],
     ['Daten aus dem Anfrageformular','Das Anfrageformular erfasst Art der Anfrage, Organisation, Kontaktperson, geschäftliche E-Mail, Stadt oder Region, optionale Teamgröße, Projektdetails und Wunschtermine, Sprache und einen Zeitstempel. Ein unsichtbares Honeypot-Feld wird serverseitig geprüft, um automatisierten Spam abzuwehren. Wir verwenden diese Angaben nur zur Prüfung und Beantwortung der Anfrage, zur Erstellung eines individuellen Angebots und zur Koordination eines Corporate Social Day oder einer zugehörigen Vereins- oder Sponsoringanfrage.'],
@@ -89,7 +89,7 @@ const pages={
  terms:{
   en:{
    title:'Terms & Conditions',
-   lead:'These terms apply to business customers requesting corporate Social Day coordination.',
+   lead:'Terms for business customers requesting Social Day coordination.',
    sections:[
     ['Scope','RunYourEvent coordinates B2B corporate Social Days and related club or sponsorship enquiries for companies and organisations. The public form is a request, not a booking.'],
     ['Quotations','Every project is quoted individually. Scope, supervision, materials, team size, dates and price are agreed in writing before any commitment. Example formats on the website are illustrations, not confirmed availability or a fixed price list.'],
@@ -101,7 +101,7 @@ const pages={
   },
   de:{
    title:'Allgemeine Geschäftsbedingungen',
-   lead:'Diese Bedingungen gelten für Geschäftskunden, die eine Koordination von Corporate Social Days anfragen.',
+   lead:'Bedingungen für Geschäftskunden, die Social-Day-Koordination anfragen.',
    sections:[
     ['Geltungsbereich','RunYourEvent koordiniert B2B Corporate Social Days sowie zugehörige Vereins- oder Sponsoringanfragen für Unternehmen und Organisationen. Das öffentliche Formular ist eine Anfrage, keine Buchung.'],
     ['Angebote','Jedes Projekt wird individuell angeboten. Umfang, Betreuung, Material, Teamgröße, Termine und Preis werden vor jeder Verpflichtung schriftlich vereinbart. Beispielformate auf der Website sind Illustrationen, keine bestätigte Verfügbarkeit und keine feste Preisliste.'],

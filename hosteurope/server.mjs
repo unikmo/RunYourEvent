@@ -10,6 +10,7 @@ import {directoryPage,profilePage,profileRequestPage,profileState} from './club-
 import {validate} from './validation.mjs';
 import {operations} from './operations.mjs';
 import {WorkflowError} from './workflow.mjs';
+import {notifyEnquiry} from './mail.mjs';
 const required=['SITE_ORIGIN','DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','RATE_LIMIT_SECRET','OPERATOR_SECRET','OPERATOR_TOTP_SECRET','PRIVACY_CONTACT','OPERATOR_NAME','OPERATOR_ADDRESS'];
 for(const k of required)if(!process.env[k])throw Error('Missing configuration: '+k);
 if(process.env.OPERATOR_SECRET.length<8)throw Error('OPERATOR_SECRET must contain at least 8 characters');
@@ -76,6 +77,7 @@ const server=http.createServer(async(req,res)=>{
  const c=await pool.getConnection(),enquiryId=randomUUID();try{await c.beginTransaction();await c.execute('INSERT INTO enquiries (id,kind,language,organization,contact_name,email,region,team_size,details) VALUES (?,?,?,?,?,?,?,?,?)',[enquiryId,d.kind,d.language,d.organization,d.contact_name,d.email,d.region,d.team_size,d.details]);await c.execute('INSERT INTO notification_queue(id,enquiry_id) VALUES (?,?)',[randomUUID(),enquiryId]);await c.commit();}catch(err){await c.rollback();throw err;}finally{c.release();}
  const destination=directoryRequest?`/vereinsprofile/${d.profile_slug}/anfrage?type=${d.request_type}&received=1`:(clubPage?(l==='de'?'/de/vereine':'/clubs'):(l==='de'?'/de':'/'))+'?received=1'+(clubPage?'':'#enquiry');
  res.writeHead(303,{'Location':destination,'Cache-Control':'no-store'});res.end();
+ notifyEnquiry({...d,enquiry_id:enquiryId});
  }catch(err){console.error('Request failed:',err.code||err.name);if(!res.headersSent)send(res,503,'Service temporarily unavailable','text/plain');else res.end();}
 });
 server.requestTimeout=15000;server.headersTimeout=10000;
