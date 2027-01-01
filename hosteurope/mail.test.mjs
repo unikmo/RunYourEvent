@@ -72,6 +72,44 @@ test('header values cannot inject CRLF fields',async()=>{
  assert.doesNotMatch(JSON.stringify({to:sent[0].to,from:sent[0].from,subject:sent[0].subject}),/\nBcc:|\nCc:|\nX-Injected:/);
 });
 
+test('sender rejection retries once from MAIL_FROM_FALLBACK',async()=>{
+ const sent=[];
+ const logs=[];
+ const result=await sendEnquiryAlert(enquiry,{
+  env:{ADMIN_NOTIFY_EMAIL:'ops@example.test',MAIL_FROM:'noreply@runyourevent.com',MAIL_FROM_FALLBACK:'hello@runyourevent.com',SMTP_PASSWORD:'super-secret'},
+  log:message=>logs.push(message),
+  transport:{sendMail:async message=>{
+   sent.push(message);
+   if(message.from==='noreply@runyourevent.com')throw Object.assign(Error('Sender address rejected'),{code:'EENVELOPE',responseCode:553,command:'MAIL FROM',response:'553 5.7.1 Sender address rejected'});
+   return {accepted:[message.to]};
+  }},
+ });
+ assert.equal(result.sent,true);
+ assert.equal(sent.length,2);
+ assert.equal(sent[0].from,'noreply@runyourevent.com');
+ assert.equal(sent[1].from,'hello@runyourevent.com');
+ assert.equal(sent[1].to,'ops@example.test');
+ assert.deepEqual(logs,['Mail sender rejected, retrying fallback']);
+ assert.doesNotMatch(logs.join('\n'),/password|super-secret|api[_-]?key|secret/i);
+});
+
+test('recipient rejection does not retry the fallback sender',async()=>{
+ const sent=[];
+ const logs=[];
+ const result=await sendEnquiryAlert(enquiry,{
+  env:{ADMIN_NOTIFY_EMAIL:'ops@example.test',MAIL_FROM:'noreply@runyourevent.com'},
+  log:message=>logs.push(message),
+  transport:{sendMail:async message=>{
+   sent.push(message);
+   throw Object.assign(Error('Mailbox unavailable'),{code:'EENVELOPE',responseCode:550,command:'RCPT TO'});
+  }},
+ });
+ assert.equal(result.sent,false);
+ assert.equal(sent.length,1);
+ assert.equal(sent[0].from,'noreply@runyourevent.com');
+ assert.deepEqual(logs,['Mail alert failed: EENVELOPE']);
+});
+
 test('notifyEnquiry does not throw when the transport fails',async()=>{
  const logs=[];
  notifyEnquiry(enquiry,{

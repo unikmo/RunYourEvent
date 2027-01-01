@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 const DEFAULT_HOST='mail.runyourevent.com';
 const DEFAULT_PORT=465;
 const DEFAULT_FROM='noreply@runyourevent.com';
+const DEFAULT_FROM_FALLBACK='hello@runyourevent.com';
 
 export function sanitizeHeader(value){
  return String(value??'').replace(/[\u0000-\u001F\u007F]+/g,' ').replace(/\s+/g,' ').trim();
@@ -18,6 +19,7 @@ export function mailConfig(env=process.env){
   user:String(env.SMTP_USER||''),
   password:String(env.SMTP_PASSWORD||''),
   from:sanitizeHeader(env.MAIL_FROM||DEFAULT_FROM)||DEFAULT_FROM,
+  fromFallback:sanitizeHeader(env.MAIL_FROM_FALLBACK||DEFAULT_FROM_FALLBACK)||DEFAULT_FROM_FALLBACK,
   admin:sanitizeHeader(env.ADMIN_NOTIFY_EMAIL||''),
   resendKey:String(env.RESEND_API_KEY||''),
   mailgunKey:String(env.MAILGUN_API_KEY||''),
@@ -57,6 +59,15 @@ function logMailError(err,log=console.error){
  log('Mail alert failed: '+(err&&(err.code||err.name)||'error'));
 }
 
+export function isSenderRejection(err){
+ const code=Number(err?.responseCode||err?.statusCode||0);
+ if(code<500||code>599)return false;
+ const command=String(err?.command||'').toUpperCase().replace(/\s+/g,' ').trim();
+ if(command==='MAIL FROM'||command==='MAILFROM')return true;
+ const text=`${err?.response||''} ${err?.message||''} ${err?.code||''}`;
+ return /sender|relay|mail from|from address|not allowed to send/i.test(text);
+}
+
 function smtpTransport(cfg){
  return nodemailer.createTransport({
   host:cfg.host,
@@ -91,7 +102,16 @@ async function sendViaMailgun(cfg,message){
  if(!res.ok)throw Object.assign(Error('Mail transport rejected the message'),{code:'MAIL_SEND'});
 }
 
-export async function sendMail(message,{env=process.env,transport}={}){
+async function deliver(cfg,payload,transport){
+ if(transport)return transport.sendMail(payload);
+ if(cfg.transport==='resend')return sendViaResend(cfg,payload);
+ if(cfg.transport==='mailgun')return sendViaMailgun(cfg,payload);
+ const smtp=smtpTransport(cfg);
+ try{return await smtp.sendMail(payload);}
+ finally{smtp.close();}
+}
+
+export async function sendMail(message,{env=process.env,transport,log=console.error}={}){
  const cfg=mailConfig(env);
  const payload={
   from:sanitizeHeader(message.from||cfg.from),
@@ -100,12 +120,14 @@ export async function sendMail(message,{env=process.env,transport}={}){
   text:String(message.text??''),
  };
  if(!payload.to)throw Object.assign(Error('Mail recipient is not configured'),{code:'MAIL_CONFIG'});
- if(transport)return transport.sendMail(payload);
- if(cfg.transport==='resend')return sendViaResend(cfg,payload);
- if(cfg.transport==='mailgun')return sendViaMailgun(cfg,payload);
- const smtp=smtpTransport(cfg);
- try{return await smtp.sendMail(payload);}
- finally{smtp.close();}
+ try{
+  return await deliver(cfg,payload,transport);
+ }catch(err){
+  const smtpLike=Boolean(transport)||cfg.transport==='smtp';
+  if(!smtpLike||!isSenderRejection(err)||!cfg.fromFallback||cfg.fromFallback===payload.from)throw err;
+  log('Mail sender rejected, retrying fallback');
+  return deliver(cfg,{...payload,from:cfg.fromFallback},transport);
+ }
 }
 
 export async function sendEnquiryAlert(enquiry,options={}){
@@ -117,7 +139,7 @@ export async function sendEnquiryAlert(enquiry,options={}){
    return {skipped:true};
   }
   const alert=buildEnquiryAlert(enquiry,options.now||new Date());
-  await sendMail({to:cfg.admin||'admin@example.test',subject:alert.subject,text:alert.text},{env:options.env,transport:options.transport});
+  await sendMail({to:cfg.admin||'admin@example.test',subject:alert.subject,text:alert.text},{env:options.env,transport:options.transport,log});
   return {sent:true,subject:alert.subject};
  }catch(err){
   logMailError(err,log);
